@@ -52,7 +52,7 @@ const defaultHint = (key: CoreKey, mode: { trade: boolean; solo: boolean }) =>
     : key === "contact"
       ? "Who quotes and invoices are addressed to"
       : isContact(key)
-      ? "For new customers"
+      ? "Fills in for saved customers"
       : key === "title"
         ? mode.solo ? "e.g. Portfolio site refresh" : mode.trade ? "e.g. Shop front fascia" : "e.g. Halloween weekend poster"
         : "";

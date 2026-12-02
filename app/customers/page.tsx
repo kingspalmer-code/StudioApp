@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
-import SendCustomerLink from "@/components/SendCustomerLink";
+import Link from "next/link";
 import BizBadge from "@/components/BizBadge";
 import Shell from "@/components/Shell";
 import { isDone } from "@/lib/priority";
 import { requireMember } from "@/lib/session";
 import type { Business, Ticket } from "@/lib/types";
-import { deleteCustomer, saveCustomer } from "../settings/actions";
+import { saveCustomer } from "../settings/actions";
 import SaveForm from "@/components/SaveForm";
 import Submit from "@/components/Submit";
 
@@ -31,7 +31,7 @@ export default async function CustomersPage() {
   return (
     <Shell {...shell}>
       <h1 className="large">{terms.Clients}</h1>
-      <p className="sub">Everyone you do {terms.jobs} for, with their contact details.</p>
+      <p className="sub">Everyone you do {terms.jobs} for. Open one to see their details, logo and work history.</p>
       <div className="cols">
         <div>
           <p className="eyebrow">All {terms.clients}</p>
@@ -40,28 +40,16 @@ export default async function CustomersPage() {
               const mine = jobs.filter((j) => j.business_id === b.id);
               const open = mine.filter((j) => !isDone(j, ctx)).length;
               return (
-                <details className="cust" key={b.id}>
-                  <summary className="row">
-                    <BizBadge biz={b} />
-                    <div className="ctl">
-                      <div style={{ fontWeight: 600 }}>{b.name}</div>
-                      <div className="when">
-                        {[b.phone, open ? `${open} open` : null, `${mine.length} ${mine.length === 1 ? terms.job : terms.jobs}`].filter(Boolean).join(" · ")}
-                      </div>
+                <Link className="row cust-link" key={b.id} href={`/customers/${b.id}`}>
+                  <BizBadge biz={b} />
+                  <div className="ctl">
+                    <div style={{ fontWeight: 600 }}>{b.name}</div>
+                    <div className="when">
+                      {[b.contact_name, b.phone, open ? `${open} open` : null, `${mine.length} ${mine.length === 1 ? terms.job : terms.jobs}`].filter(Boolean).join(" · ")}
                     </div>
-                    <span className="chev" aria-hidden="true">›</span>
-                  </summary>
-                  <SaveForm action={saveCustomer.bind(null, b.id)} saved={`${terms.Client} saved`} then="close" className="cust-edit">
-                    <CustomerFields b={b} />
-                    <div style={{ display: "flex", gap: 16, margin: "10px 4px 4px" }}>
-                      <Submit className="link" type="submit">Save</Submit>
-                      {mine.length === 0 && (
-                        <Submit className="link" style={{ color: "var(--red)" }} formAction={deleteCustomer.bind(null, b.id)}>Delete</Submit>
-                      )}
-                    </div>
-                  </SaveForm>
-                  {workspace.kind === "trade" && b.email && <div className="group" style={{ marginTop: 8 }}><SendCustomerLink id={b.id} name={b.name} /></div>}
-                </details>
+                  </div>
+                  <span className="chev" aria-hidden="true">›</span>
+                </Link>
               );
             })}
             {!businesses.length && <div className="empty">No {terms.clients} yet. Add one here, or just type a new name when you add a {terms.job}.</div>}

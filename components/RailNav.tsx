@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Business } from "@/lib/types";
 import BizBadge from "./BizBadge";
@@ -65,7 +65,6 @@ export default function RailNav({
   // closest match lights up.
   // Work stays lit on the pages under it (its `match`).
   const current = activeHref([...links, ...(admin ?? [])], path);
-  const biz = useSearchParams().get("biz");
   const nav = useRef<HTMLElement>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [editing, setEditing] = useState(false);
@@ -169,7 +168,7 @@ export default function RailNav({
           <nav className="rail-clients" aria-label="Clients">
             <div className="rail-head">Clients</div>
             {clients.map((b) => (
-              <Link key={b.id} href={`/queue?view=list&biz=${b.slug}`} aria-current={path === "/queue" && biz === b.slug ? "page" : undefined}>
+              <Link key={b.id} href={`/customers/${b.id}`} aria-current={path === `/customers/${b.id}` ? "page" : undefined}>
                 <BizBadge biz={b} size={18} />
                 <span className="rail-label">{b.name}</span>
               </Link>
