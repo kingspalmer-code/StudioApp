@@ -6,6 +6,7 @@ import SplitHost from "@/components/SplitHost";
 import TicketRow from "@/components/TicketRow";
 import { businessOatcakes, STARTER_OATCAKES } from "@/lib/pet";
 import { dueWithin, finalStage, isDone, stageColor } from "@/lib/priority";
+import { hasWorldKey } from "@/lib/pickle/access";
 import { asClient, requireMember } from "@/lib/session";
 import { LIST_COLUMNS, type ListTicket } from "@/lib/types";
 import { loadWidgets } from "@/lib/widgets";
@@ -98,7 +99,7 @@ async function ClientOverview({ session, business }: { session: Session; busines
 
   return (
     <Shell {...shell}>
-      <QueueWidgets {...widgets} earnHint="Each finished project earns an oatcake" petBusiness={petBiz} />
+      <QueueWidgets {...widgets} earnHint="Each finished project earns an oatcake" petBusiness={petBiz} world={!previewing && hasWorldKey(member.email)} />
       <div className="client-overview">
         <div className="overview-head">
           <div>

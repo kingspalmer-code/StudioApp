@@ -45,7 +45,7 @@ function savedShown(): Key[] {
 }
 
 // `petBusiness` makes Pickle that business's shared pet (a client's Overview).
-export default function QueueWidgets({ week, reel, pet, tally, earnHint = "Deliver a job, do a habit or finish a to-do to earn an oatcake", petBusiness }: { week: WeekDay[] | null; reel: ReelItem[]; pet: PetView | null; tally: WeekStats; earnHint?: string; petBusiness?: string }) {
+export default function QueueWidgets({ week, reel, pet, tally, earnHint = "Deliver a job, do a habit or finish a to-do to earn an oatcake", petBusiness, world }: { week: WeekDay[] | null; reel: ReelItem[]; pet: PetView | null; tally: WeekStats; earnHint?: string; petBusiness?: string; world?: boolean }) {
   const [shown, setShown] = useState<Key[]>(DEFAULT);
   const [menu, setMenu] = useState(false);
   const [dragging, setDragging] = useState<Key | null>(null);
@@ -84,7 +84,7 @@ export default function QueueWidgets({ week, reel, pet, tally, earnHint = "Deliv
   };
 
   const body: Record<Key, React.ReactNode> = {
-    pet: <Pet pet={pet} earnHint={earnHint} business={petBusiness} />,
+    pet: <Pet pet={pet} earnHint={earnHint} business={petBusiness} world={world} />,
     week: week ? <Week days={week} /> : null,
     reel: <Reel items={reel} />,
     tally: <Tally {...tally} />,
@@ -277,7 +277,7 @@ export function DaysView({ days, today }: { days: Map<string, number> | null; to
 // Pickle, a little LCD pet like an old Tamagotchi (rules in lib/pet.ts). Delivered jobs (or sent
 // requests) fill its tin with oatcakes; Feed gives it one, and five can be swapped for a golden one. Visiting each
 // day keeps a streak going. It never dies, it just gets peckish.
-export function Pet({ pet: start, earnHint, business }: { pet: PetView | null; earnHint: string; business?: string }) {
+export function Pet({ pet: start, earnHint, business, world }: { pet: PetView | null; earnHint: string; business?: string; world?: boolean }) {
   const tinKey = business ? `${TIN_KEY}_${business}` : TIN_KEY;
   const [pet, setPet] = useState(start);
   const [act, setAct] = useState<Act | null>(null);
@@ -441,7 +441,7 @@ export function Pet({ pet: start, earnHint, business }: { pet: PetView | null; e
           <button type="button" onClick={() => feed("golden")} disabled={busy || !!act || !!out || pet.tin < pet.goldenCost} title={`Swap ${pet.goldenCost} oatcakes for a golden one`}>
             ★ Gold
           </button>
-          {pet.shop && !business ? (
+          {world || (pet.shop && !business) ? (
             <Link href="/pickle" title="Pickle's World: the shop and the arcade">World</Link>
           ) : (
             <button type="button" onClick={() => play("dance", 3200)} disabled={!!act || !!out || !canDance} title={canDance ? "Make Pickle dance" : "Pickle needs feeding before he'll dance"}>
