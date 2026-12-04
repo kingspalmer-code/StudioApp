@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { finalStage, todayISO, type Ctx } from "./priority";
 import { dayOf, indexLogs, LOG_COLUMNS, type Habit, type HabitLog } from "./habits";
+import { hasWorldKey } from "./pickle/access";
 import { cashable, cleanBakery, CRUMBS_PER_OATCAKE, type Bakery } from "./pickle/bakery";
 import { EARN, FREE, GAMES, GAME_CAP, ITEM, type GameId, type Slot, type Worn } from "./pickle/catalogue";
 import type { Member } from "./types";
@@ -151,6 +152,17 @@ export function hatchBase(member: Member, earned: Earned) {
 
 // Whose Pickle: your own, or a business's (shared by everyone who requests for it).
 export type PetOwner = { business: string } | undefined;
+
+// The Pickle that Pickle's World (app/pickle) plays with: your own, or for a client with a World
+// key (lib/pickle/access.ts) their business's shared one, the same Pickle as on their Overview.
+export async function worldPet(supabase: SupabaseClient, member: Member, ctx: Ctx): Promise<{ owner: PetOwner; earned: Earned; base: number }> {
+  if (member.role === "client" && member.business_id && hasWorldKey(member.email)) {
+    const earned = await businessOatcakes(supabase, member.business_id, ctx);
+    return { owner: { business: member.business_id }, earned, base: Math.min(0, earned.n - STARTER_OATCAKES) };
+  }
+  const earned = await oatcakesEarned(supabase, member, ctx);
+  return { owner: undefined, earned, base: hatchBase(member, earned) };
+}
 const petTable = (owner: PetOwner) => (owner ? "business_pets" : "pets");
 const loadPet = (supabase: SupabaseClient, owner: PetOwner) => {
   const q = supabase.from(petTable(owner)).select("*");
@@ -201,47 +213,47 @@ export async function feedPet(supabase: SupabaseClient, owner: PetOwner, earned:
 }
 
 // Buy something from the shop and put it on. Prices come from the catalogue, never the browser.
-export async function buyItem(supabase: SupabaseClient, earned: Earned, id: string): Promise<PetView | null> {
+export async function buyItem(supabase: SupabaseClient, owner: PetOwner, earned: Earned, id: string): Promise<PetView | null> {
   const item = ITEM[id];
-  const row = await loadReady(supabase, undefined, earned);
+  const row = await loadReady(supabase, owner, earned);
   if (!row || !item || !isNew(row)) return row ? petView(row, earned) : null;
   const view = petView(row, earned);
   if (view.owned.includes(id) || view.tin < item.price || (item.needs && !view.owned.includes(item.needs))) return view;
   const change = { spent: (row.spent ?? 0) + item.price, owned: [...(row.owned ?? []), id], worn: { ...(row.worn ?? {}), [item.slot]: id } };
-  await savePet(supabase, undefined, row, change);
+  await savePet(supabase, owner, row, change);
   return petView({ ...row, ...change }, earned);
 }
 
 // Put on something you own (or take off whatever's in that slot, with id null).
-export async function wearItem(supabase: SupabaseClient, earned: Earned, slot: Slot, id: string | null): Promise<PetView | null> {
-  const row = await loadReady(supabase, undefined, earned);
+export async function wearItem(supabase: SupabaseClient, owner: PetOwner, earned: Earned, slot: Slot, id: string | null): Promise<PetView | null> {
+  const row = await loadReady(supabase, owner, earned);
   if (!row || !isNew(row)) return row ? petView(row, earned) : null;
   const view = petView(row, earned);
   if (id && (ITEM[id]?.slot !== slot || !view.owned.includes(id))) return view;
   const worn = { ...(row.worn ?? {}) };
   if (id) worn[slot] = id;
   else delete worn[slot];
-  await savePet(supabase, undefined, row, { worn });
+  await savePet(supabase, owner, row, { worn });
   return petView({ ...row, worn }, earned);
 }
 
 // Oatcakes from a game: one per GAMES[game].per points, up to the day's cap across all games.
-export async function payGame(supabase: SupabaseClient, earned: Earned, game: GameId, score: number): Promise<{ won: number; pet: PetView } | null> {
-  const row = await loadReady(supabase, undefined, earned);
+export async function payGame(supabase: SupabaseClient, owner: PetOwner, earned: Earned, game: GameId, score: number): Promise<{ won: number; pet: PetView } | null> {
+  const row = await loadReady(supabase, owner, earned);
   if (!row || !isNew(row) || !GAMES[game]) return null;
   const today = londonDay();
   const paid = row.game_day === today ? row.game_paid ?? 0 : 0;
   const won = Math.max(0, Math.min(Math.floor(Math.max(0, score) / GAMES[game].per), GAMES[game].cap, GAME_CAP - paid));
   if (!won) return { won, pet: petView(row, earned) };
   const change = { games_total: (row.games_total ?? 0) + won, game_day: today, game_paid: paid + won };
-  await savePet(supabase, undefined, row, change);
+  await savePet(supabase, owner, row, change);
   return { won, pet: petView({ ...row, ...change }, earned) };
 }
 
 // Keep the bakery as it was left in the browser (tidied up by cleanBakery). With `cash`, also
 // turn crumbs into oatcakes, as many as today's cap allows; they count with the arcade's winnings.
-export async function saveBakery(supabase: SupabaseClient, earned: Earned, raw: unknown, cash = false): Promise<{ won: number; pet: PetView } | null> {
-  const row = await loadReady(supabase, undefined, earned);
+export async function saveBakery(supabase: SupabaseClient, owner: PetOwner, earned: Earned, raw: unknown, cash = false): Promise<{ won: number; pet: PetView } | null> {
+  const row = await loadReady(supabase, owner, earned);
   if (!row || !isNew(row)) return null;
   const bakery = cleanBakery(raw, londonDay());
   const won = cash ? cashable(bakery) : 0;
@@ -250,7 +262,7 @@ export async function saveBakery(supabase: SupabaseClient, earned: Earned, raw: 
     bakery.cashed += won;
   }
   const change = { bakery, ...(won ? { games_total: (row.games_total ?? 0) + won } : {}) };
-  await savePet(supabase, undefined, row, change);
+  await savePet(supabase, owner, row, change);
   return { won, pet: petView({ ...row, ...change }, earned) };
 }
 

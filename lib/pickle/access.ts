@@ -1,6 +1,6 @@
-// Who gets a World key on a business's shared Pickle (a client's Overview). Clients' Pickle is
-// usually the business's one, which has no shop of its own, so the key is off for them unless
-// they're listed here. /pickle itself opens for any login, with their own Pickle.
+// Clients who get Pickle's World. A client's Pickle is their business's shared one (their
+// Overview); for the logins listed here it gets a World key, and the World plays with that same
+// Pickle (worldPet in lib/pet.ts). Anyone else in /pickle plays with their own.
 const WORLD_GUESTS = new Set(["dylan@brewerytapnorwich.co.uk"]);
 
 export const hasWorldKey = (email: string) => WORLD_GUESTS.has(email.toLowerCase());

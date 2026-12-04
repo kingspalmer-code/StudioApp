@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Shell from "@/components/Shell";
-import { hatchBase, oatcakesEarned, visitPet } from "@/lib/pet";
+import { visitPet, worldPet } from "@/lib/pet";
 import { requireMember } from "@/lib/session";
 import PickleWorld from "./PickleWorld";
 import "./pickle.css";
@@ -15,8 +15,8 @@ export default async function PicklePage() {
   const { supabase, member, ctx, shell, viewing } = await requireMember();
   // Pickle is your own, so there's nothing to show while viewing someone else's workspace.
   if (viewing) redirect("/today");
-  const earned = await oatcakesEarned(supabase, member, ctx);
-  const pet = await visitPet(supabase, earned, hatchBase(member, earned));
+  const { owner, earned, base } = await worldPet(supabase, member, ctx);
+  const pet = await visitPet(supabase, earned, base, owner);
   return (
     <Shell {...shell}>
       <PickleWorld pet={pet} lab={shell.isAdmin} />
