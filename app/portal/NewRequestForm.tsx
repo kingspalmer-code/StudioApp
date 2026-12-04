@@ -65,6 +65,13 @@ export default function NewRequestForm({
   // A job for the workspace's own business, picked as "My business" instead of a customer.
   const [mine, setMine] = useState(false);
   const customerRef = useRef<HTMLInputElement>(null);
+  // A saved customer picked by name fills in their contact details; what it filled is remembered
+  // so typing a different name swaps them out without wiping anything typed by hand.
+  const filled = useRef<Record<string, string>>({});
+  const [known, setKnown] = useState<Business | null>(null);
+  // The profile columns (contact_name, invoice_address) arrive with migration 056; until then
+  // businesses load without them and new customers save without a contact name.
+  const profileCols = businesses.some((b) => "contact_name" in b);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -145,12 +152,22 @@ export default function NewRequestForm({
     } else if (trade) {
       // Customers are picked by name; a new name becomes a new customer.
       const name = get("customer");
-      const existing = businesses.find((b) => b.name.toLowerCase() === name.toLowerCase());
-      if (existing) business_id = existing.id;
-      else {
+      const existing = businesses.find((b) => b.name.trim().toLowerCase() === name.toLowerCase());
+      const contact = get("contact_person").slice(0, 120);
+      if (existing) {
+        business_id = existing.id;
+        // Details typed or changed here save onto the customer's profile; blanks never wipe what's there.
+        const changes: Record<string, string> = {};
+        for (const [k, col] of [["phone", "phone"], ["cust_email", "email"], ["cust_address", "address"]] as const) {
+          const v = get(k);
+          if (f.has(k) && v && v !== (existing[col] ?? "")) changes[col] = v;
+        }
+        if (profileCols && contact && !existing.contact_name) changes.contact_name = contact;
+        if (Object.keys(changes).length) await supabase.from("businesses").update(changes).eq("id", existing.id);
+      } else {
         const { data: created, error: custError } = await supabase
           .from("businesses")
-          .insert({ name, slug: slugify(name), color: "#8a7a70", phone: get("phone"), email: get("cust_email"), address: get("cust_address") })
+          .insert({ name, slug: slugify(name), color: "#8a7a70", phone: get("phone"), email: get("cust_email"), address: get("cust_address"), ...(profileCols && contact ? { contact_name: contact } : {}) })
           .select("id")
           .single();
         if (custError || !created) {
@@ -220,8 +237,33 @@ export default function NewRequestForm({
     setTell([]);
     setBiz(businesses[0]?.id ?? "");
     setMine(false);
+    setKnown(null);
+    filled.current = {};
     setExtra([]);
     setDone(message);
+  }
+
+  function pickCustomer(name: string) {
+    const own = isMyBusiness(name);
+    setMine(own);
+    const b = own ? undefined : businesses.find((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase());
+    setKnown(b ?? null);
+    const form = formRef.current;
+    if (!form) return;
+    const from: [string, string | undefined][] = [
+      ["contact_person", b?.contact_name],
+      ["phone", b?.phone],
+      ["cust_email", b?.email],
+      ["cust_address", b?.address],
+    ];
+    for (const [k, v] of from) {
+      const el = form.elements.namedItem(k) as HTMLInputElement | null;
+      if (!el) continue;
+      if (el.value.trim() === "" || el.value === filled.current[k]) {
+        el.value = v ?? "";
+        filled.current[k] = el.value;
+      }
+    }
   }
 
   const readIdea = () => {
@@ -280,11 +322,12 @@ export default function NewRequestForm({
             <div className="ctl">
               {c.key === "customer" ? (
                 <>
-                  <input id="customer" name="customer" ref={customerRef} required list="customers" autoComplete="off" placeholder={c.hint || undefined} onChange={(e) => setMine(isMyBusiness(e.target.value))} />
+                  <input id="customer" name="customer" ref={customerRef} required list="customers" autoComplete="off" placeholder={c.hint || undefined} onChange={(e) => pickCustomer(e.target.value)} />
                   <datalist id="customers">
                     {isDesigner && <option value={MY_BUSINESS} />}
                     {businesses.map((b) => <option key={b.id} value={b.name} />)}
                   </datalist>
+                  {known && <div className="when">Saved {trade ? "customer" : "business"}: their details are filled in below. Changes save onto their profile.</div>}
                   {isDesigner && (mine
                     ? <div className="when">In-house: a job for your own business. No customer is added.</div>
                     : <button type="button" className="link when" onClick={() => { if (customerRef.current) customerRef.current.value = MY_BUSINESS; setMine(true); }}>It&apos;s for my business</button>)}

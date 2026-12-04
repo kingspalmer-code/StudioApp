@@ -2000,3 +2000,30 @@ html.in-app .pal-layer { top: var(--app-bar); }
 .new-home-notes { margin: 0; color: var(--label-2); font-size: 16px; }
 .new-home-later { justify-self: center; color: var(--label-2); font-weight: 500; margin-top: 4px; }
 @media (max-width: 640px) { .new-home-title { font-size: 34px; } }
+
+/* Client profile (app/customers/[id]) */
+.profile-head { display: flex; gap: 20px; align-items: flex-start; margin: 4px 0 22px; }
+.profile-title { min-width: 0; flex: 1; }
+.profile-title h1 { margin-bottom: 2px; }
+.profile-title .sub { margin-bottom: 10px; }
+.profile-logo { display: grid; gap: 6px; justify-items: center; flex: none; }
+.profile-logo-tile { cursor: pointer; width: 132px; height: 88px; transition: box-shadow .15s; }
+.profile-logo-tile:hover { box-shadow: 0 0 0 1.5px var(--accent, var(--label-3)); }
+.profile-logo-tile.busy { opacity: .6; cursor: progress; }
+.profile-logo-empty { display: grid; justify-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: #6e625c; }
+.profile-logo-empty svg { width: 26px; height: 26px; }
+.profile-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-quick .btn { display: inline-flex; align-items: center; gap: 6px; }
+.profile-quick svg { width: 16px; height: 16px; }
+.profile-cols textarea { width: 100%; }
+.history-row { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.history-date { flex: none; width: 86px; font-size: 13px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.history-row .ctl { display: grid; min-width: 0; }
+.history-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-money { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .profile-head { flex-direction: column; gap: 14px; }
+  .profile-logo { justify-items: start; }
+  .history-date { width: 64px; font-size: 12px; }
+}
+.cust-link { color: inherit; text-decoration: none; }
