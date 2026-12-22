@@ -97,12 +97,14 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
         <div className="gallery">
           {cards.map((c) => {
             if (c.kind === "piece") {
-              const { i, f } = c;
+              const { f } = c;
+              // A picture makes a better cover than a PDF, so use the first one that shows.
+              const i = f.find((x) => canPreview(x.mime, x.name)) ?? c.i;
               const many = f.length > 1;
               const tags = [...new Map(f.flatMap((x) => tagsOf(x.id)).map((t) => [t.email, t])).values()];
               const me = f.some((x) => x.tagged.includes(member.email));
               return (
-                <Link key={`g${i.id}`} href={many ? `/gallery/folder/${i.id}` : `/gallery/${i.id}`} className={`gallery-card${many ? " gallery-stack" : ""}`}>
+                <Link key={`g${i.id}`} href={many ? `/gallery/folder/${c.i.id}` : `/gallery/${c.i.id}`} className={`gallery-card${many ? " gallery-stack" : ""}`}>
                   <span className="gallery-img">
                     {canPreview(i.mime, i.name) ? <Thumb bucket="deliveries" path={i.path} full={i.view} video={i.mime.startsWith("video/")} canMake={studio} /> : <span>{i.name}</span>}
                     {many && (
