@@ -106,10 +106,25 @@ export async function saveCustomer(id: string | null, formData: FormData) {
     email: text(formData, "email"),
     address: text(formData, "address"),
     notes: text(formData, "notes"),
+    // Only the client profile asks for these, so the quick add on Customers leaves them alone.
+    ...(formData.has("contact_name") ? { contact_name: text(formData, "contact_name").slice(0, 120) } : {}),
+    ...(formData.has("invoice_address") ? { invoice_address: text(formData, "invoice_address").slice(0, 400) } : {}),
   };
   if (id) await supabase.from("businesses").update(fields).eq("id", id);
   else await supabase.from("businesses").insert({ ...fields, slug: slugify(name), color: "#8a7a70" });
   done();
+}
+
+// A customer's logo, uploaded from their profile. Goes through the same check as a client setting
+// their own, so only logos in brand-logos are saved. Their colour stays as it was.
+export async function saveCustomerLogo(id: string, logo: string): Promise<{ error?: string }> {
+  const { supabase } = await requireEditor(["designer"], "clients");
+  const { data: biz } = await supabase.from("businesses").select("accent").eq("id", id).maybeSingle<{ accent: string | null }>();
+  if (!biz) return { error: "That customer wasn't found." };
+  const { error } = await supabase.rpc("set_business_brand", { p_business: id, p_logo: logo, p_accent: biz.accent });
+  if (error) return { error: error.message };
+  done();
+  return {};
 }
 
 // Only customers with no jobs can be removed, so no history is lost.

@@ -125,14 +125,15 @@ export async function jobDefaults(supabase: SupabaseClient, ticketId: number, ki
     supabase.from("documents").select("items, status").eq("ticket_id", ticketId).eq("kind", "quote").order("created_at", { ascending: false }),
   ]);
   if (!t) return null;
-  const { data: biz } = await supabase.from("businesses").select("name, email, address").eq("id", t.business_id).maybeSingle<{ name: string; email: string | null; address: string | null }>();
+  // "*" so it still loads before the profile columns (contact_name, invoice_address) exist.
+  const { data: biz } = await supabase.from("businesses").select("*").eq("id", t.business_id).maybeSingle<{ name: string; email: string | null; address: string | null; contact_name?: string | null; invoice_address?: string | null }>();
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const isEmail = (v: unknown) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text(v));
   const of = (k: JobField["kind"]) => (fields ?? []).filter((f) => f.kind === k).map((f) => valueOf(t, f));
   const email = [...of("email"), biz?.email].find(isEmail);
-  const address = [biz?.address, ...of("address"), t.site_address].map(text).find(Boolean) ?? "";
+  const address = [kind === "invoice" ? biz?.invoice_address : null, biz?.address, ...of("address"), t.site_address].map(text).find(Boolean) ?? "";
   // The person who asked, if there is one, alongside the customer: "Dylan Stott, The Brewery Tap".
-  const who = text(t.requester_name);
+  const who = text(t.requester_name) || text(biz?.contact_name);
   const name = text(biz?.name);
   const customer = who && !name.toLowerCase().includes(who.toLowerCase()) ? [who, name].filter(Boolean).join(", ") : name;
 

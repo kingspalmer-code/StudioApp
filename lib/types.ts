@@ -19,6 +19,9 @@ export type Business = {
   phone?: string;
   email?: string;
   address?: string;
+  // The person to deal with there, and where invoices go when it isn't the address above.
+  contact_name?: string;
+  invoice_address?: string;
   notes?: string;
   logo_url?: string | null;
   accent?: string | null;
