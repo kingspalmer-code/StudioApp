@@ -4,6 +4,7 @@ import Shell from "@/components/Shell";
 import { requireMember } from "@/lib/session";
 import RequestLink from "../RequestLink";
 import SectionHead from "../SectionHead";
+import WebsiteEmbed from "../WebsiteEmbed";
 
 export default async function RequestLinkSettingsPage() {
   const { workspace, shell } = await requireMember(["designer"], "settings");
@@ -21,6 +22,12 @@ export default async function RequestLinkSettingsPage() {
           Put this link on your website, Instagram or email signature. Anyone can use it to ask you for a job without signing up,
           and they get an email with a link to follow it. You can still add customers and jobs yourself.
         </p>
+        {workspace.requests_open && workspace.request_slug && (
+          <>
+            <p className="eyebrow">On your website</p>
+            <WebsiteEmbed origin={origin} slug={workspace.request_slug} />
+          </>
+        )}
       </div>
     </Shell>
   );
